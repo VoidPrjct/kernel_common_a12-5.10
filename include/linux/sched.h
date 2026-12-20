@@ -468,12 +468,6 @@ struct sched_entity {
 	u64				sum_exec_runtime;
 	u64				vruntime;
 	u64				prev_sum_exec_runtime;
-#ifdef CONFIG_SCHED_BORE
-	u64				prev_burst_time;
-	u64				burst_time;
-	u64				max_burst_time;
-	u8				burst_score;
-#endif // CONFIG_SCHED_BORE
 
 	u64				nr_migrations;
 
@@ -500,10 +494,25 @@ struct sched_entity {
 	struct sched_avg		avg;
 #endif
 
+#ifdef CONFIG_SCHED_BORE
+	/*
+	 * BORE state lives in the ABI padding so that struct sched_entity,
+	 * and with it struct task_struct, keeps its stock layout and CRC.
+	 */
+	_ANDROID_KABI_REPLACE(ANDROID_KABI_RESERVE(1); ANDROID_KABI_RESERVE(2);
+			      ANDROID_KABI_RESERVE(3); ANDROID_KABI_RESERVE(4),
+		struct {
+			u64	prev_burst_time;
+			u64	burst_time;
+			u64	max_burst_time;
+			u8	burst_score;
+		});
+#else
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);
+#endif
 };
 
 struct sched_rt_entity {
