@@ -12,6 +12,7 @@
 #include <linux/device.h>
 #include <linux/err.h>
 #include <linux/export.h>
+#include <linux/module.h>
 #include <linux/slab.h>
 #include <linux/kdev_t.h>
 #include <linux/idr.h>
@@ -39,6 +40,11 @@ static LIST_HEAD(thermal_governor_list);
 static DEFINE_MUTEX(thermal_list_lock);
 static DEFINE_MUTEX(thermal_governor_lock);
 static DEFINE_MUTEX(poweroff_lock);
+
+static bool critical_shutdown;
+module_param(critical_shutdown, bool, 0644);
+MODULE_PARM_DESC(critical_shutdown,
+		 "Power off when a thermal zone reaches its critical trip (default: off)");
 
 static atomic_t in_suspend;
 static bool power_off_triggered;
@@ -398,6 +404,13 @@ static void handle_critical_trips(struct thermal_zone_device *tz,
 		tz->ops->notify(tz, trip, trip_type);
 
 	if (trip_type == THERMAL_TRIP_CRITICAL) {
+		if (!critical_shutdown) {
+			dev_emerg_ratelimited(&tz->device,
+					      "critical temperature reached (%d C), shutdown disabled\n",
+					      tz->temperature / 1000);
+			return;
+		}
+
 		dev_emerg(&tz->device,
 			  "critical temperature reached (%d C), shutting down\n",
 			  tz->temperature / 1000);
