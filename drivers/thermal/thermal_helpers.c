@@ -15,6 +15,7 @@
 #include <linux/device.h>
 #include <linux/err.h>
 #include <linux/export.h>
+#include <linux/module.h>
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/sysfs.h>
@@ -22,6 +23,11 @@
 #include <trace/events/thermal.h>
 
 #include "thermal_core.h"
+
+static bool throttling;
+module_param(throttling, bool, 0644);
+MODULE_PARM_DESC(throttling,
+		 "Let thermal governors lower cooling device states (default: off)");
 
 int get_tz_trend(struct thermal_zone_device *tz, int trip)
 {
@@ -199,6 +205,9 @@ void __thermal_cdev_update(struct thermal_cooling_device *cdev)
 		if (instance->target > target)
 			target = instance->target;
 	}
+
+	if (!throttling)
+		target = 0;
 
 	thermal_cdev_set_cur_state(cdev, target);
 
