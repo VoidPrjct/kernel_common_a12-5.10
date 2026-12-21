@@ -46,6 +46,11 @@ module_param(critical_shutdown, bool, 0644);
 MODULE_PARM_DESC(critical_shutdown,
 		 "Power off when a thermal zone reaches its critical trip (default: off)");
 
+bool thermal_throttling;
+module_param_named(throttling, thermal_throttling, bool, 0644);
+MODULE_PARM_DESC(throttling,
+		 "Let thermal governors lower cooling device states (default: off)");
+
 static atomic_t in_suspend;
 static bool power_off_triggered;
 
